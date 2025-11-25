@@ -137,15 +137,10 @@ final class PostTableViewCell: UITableViewCell {
     }
     
     private func loadAvatar(from urlString: String) {
-        guard let url = URL(string: urlString) else { return }
-        
-        // Простая загрузка изображения
-        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-            guard let data = data, let image = UIImage(data: data) else { return }
-            DispatchQueue.main.async {
-                self?.avatarImageView.image = image
-            }
-        }.resume()
+        // Используем кеш для изображений
+        ImageCache.shared.loadImage(from: urlString) { [weak self] image in
+            self?.avatarImageView.image = image
+        }
     }
     
     // MARK: - Actions
