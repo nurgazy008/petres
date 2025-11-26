@@ -7,7 +7,7 @@
 
 import UIKit
 
-/// Кастомная ячейка для отображения поста
+/// Custom cell for displaying post
 final class PostTableViewCell: UITableViewCell {
     
     // MARK: - UI Elements
@@ -121,11 +121,11 @@ final class PostTableViewCell: UITableViewCell {
         userNameLabel.text = post.userName
         likeButton.isSelected = post.isLiked
         
-        // Загрузка аватарки
+        // Load avatar
         loadAvatar(from: post.avatarURL)
     }
     
-    /// Анимация кнопки лайка при нажатии
+    /// Animate like button on tap
     func animateLikeButton() {
         UIView.animate(withDuration: 0.2, animations: {
             self.likeButton.transform = CGAffineTransform(scaleX: 1.3, y: 1.3)
@@ -137,7 +137,7 @@ final class PostTableViewCell: UITableViewCell {
     }
     
     private func loadAvatar(from urlString: String) {
-        // Используем кеш для изображений
+        // Use image cache
         ImageCache.shared.loadImage(from: urlString) { [weak self] image in
             self?.avatarImageView.image = image
         }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Протокол для обновления UI
+/// Protocol for UI updates
 protocol PostsViewModelDelegate: AnyObject {
     func didUpdatePosts()
     func didFailWithError(_ error: Error)
@@ -15,7 +15,7 @@ protocol PostsViewModelDelegate: AnyObject {
     func didFinishLoading()
 }
 
-/// ViewModel для экрана с постами
+/// ViewModel for posts screen
 final class PostsViewModel {
     
     weak var delegate: PostsViewModelDelegate?
@@ -31,36 +31,36 @@ final class PostsViewModel {
     
     // MARK: - Public Methods
     
-    /// Загрузка постов (сначала из CoreData, потом из сети)
+    /// Load posts (first from CoreData, then from network)
     func loadPosts(forceRefresh: Bool = false) {
-        // Если не принудительное обновление, сначала показываем данные из CoreData
+        // If not force refresh, show CoreData data first
         if !forceRefresh {
             loadPostsFromCache()
         }
         
-        // Загружаем из сети
+        // Load from network
         loadPostsFromNetwork(page: 1, isRefresh: forceRefresh)
     }
     
-    /// Загрузка следующей страницы (пагинация)
+    /// Load next page (pagination)
     func loadNextPage() {
         guard !isLoading && hasMorePages else { return }
         currentPage += 1
         loadPostsFromNetwork(page: currentPage, isRefresh: false)
     }
     
-    /// Переключение лайка для поста
+    /// Toggle like for post
     func toggleLike(for postId: Int) {
         let newLikeStatus = coreDataManager.toggleLike(for: postId)
         
-        // Обновляем модель
+        // Update model
         if let index = posts.firstIndex(where: { $0.id == postId }) {
             posts[index].isLiked = newLikeStatus
             delegate?.didUpdatePosts()
         }
     }
     
-    /// Проверка, есть ли еще страницы для загрузки
+    /// Check if there are more pages to load
     var canLoadMore: Bool {
         return hasMorePages && !isLoading
     }
@@ -75,26 +75,26 @@ final class PostsViewModel {
         }
     }
     
-    /// Загрузка постов из сети
+    /// Load posts from network
     /// - Parameters:
-    ///   - page: Номер страницы для пагинации
-    ///   - isRefresh: true если это обновление (pull-to-refresh), false если обычная загрузка
+    ///   - page: Page number for pagination
+    ///   - isRefresh: true if this is refresh (pull-to-refresh), false if normal load
     private func loadPostsFromNetwork(page: Int, isRefresh: Bool) {
-        // Защита от повторных запросов
+        // Prevent duplicate requests
         guard !isLoading else { return }
         
         isLoading = true
         delegate?.didStartLoading()
         
-        // DispatchGroup позволяет дождаться завершения нескольких асинхронных операций
-        // Это нужно, чтобы загрузить посты и пользователей параллельно (быстрее)
+        // DispatchGroup waits for all async operations to finish
+        // This loads posts and users in parallel (faster)
         let group = DispatchGroup()
         var fetchedPosts: [Post] = []
         var fetchedUsers: [User] = []
         var networkError: Error?
         
-        // Загружаем посты
-        group.enter() // Говорим группе: "Сейчас начнется операция"
+        // Load posts
+        group.enter() // Tell group: operation starts
         networkService.fetchPosts(page: page, limit: postsPerPage) { result in
             switch result {
             case .success(let posts):
@@ -102,65 +102,65 @@ final class PostsViewModel {
             case .failure(let error):
                 networkError = error
             }
-            group.leave() // Говорим группе: "Операция завершена"
+            group.leave() // Tell group: operation finished
         }
         
-        // Загружаем пользователей (параллельно с постами)
+        // Load users (in parallel with posts)
         group.enter()
         networkService.fetchUsers { result in
             switch result {
             case .success(let users):
                 fetchedUsers = users
             case .failure:
-                // Если не удалось загрузить пользователей, продолжаем без них
-                // Имена будут "User 1", "User 2" и т.д.
+                // If failed to load users, continue without them
+                // Names will be "User 1", "User 2", etc.
                 break
             }
             group.leave()
         }
         
-        // Этот блок выполнится только когда ВСЕ операции в группе завершатся
+        // This block runs only when ALL operations in group finish
         group.notify(queue: .main) {
             self.isLoading = false
             self.delegate?.didFinishLoading()
             
             if let error = networkError {
-                // Если есть ошибка и нет кэшированных данных, показываем ошибку
+                // If error and no cached data, show error
                 if self.posts.isEmpty {
                     self.delegate?.didFailWithError(error)
                 }
                 return
             }
             
-            // Проверяем, есть ли еще страницы для загрузки
-            // Если получили меньше постов, чем запрашивали - значит это последняя страница
+            // Check if there are more pages to load
+            // If got fewer posts than requested - this is last page
             self.hasMorePages = fetchedPosts.count == self.postsPerPage
             
-            // Создаем словарь [userId: User] для быстрого поиска пользователя по ID
-            // Это эффективнее, чем искать в массиве каждый раз
+            // Create dictionary [userId: User] for fast user search by ID
+            // This is faster than searching in array each time
             let usersDict = Dictionary(uniqueKeysWithValues: fetchedUsers.map { ($0.id, $0) })
             
-            // Преобразуем посты из API в ViewModel для отображения в UI
-            // Для каждого поста находим пользователя и проверяем статус лайка в CoreData
+            // Convert posts from API to ViewModel for UI display
+            // For each post find user and check like status in CoreData
             let viewModels = fetchedPosts.map { post -> PostViewModel in
-                let user = usersDict[post.userId] // Находим пользователя по ID
-                let isLiked = self.coreDataManager.isLiked(postId: post.id) // Проверяем лайк
+                let user = usersDict[post.userId] // Find user by ID
+                let isLiked = self.coreDataManager.isLiked(postId: post.id) // Check like
                 return PostViewModel(post: post, user: user, isLiked: isLiked)
             }
             
             if isRefresh || page == 1 {
-                // Если это обновление или первая страница - заменяем все посты
+                // If refresh or first page - replace all posts
                 self.posts = viewModels
-                // Сохраняем в CoreData (заменяем все старые посты)
+                // Save to CoreData (replace all old posts)
                 self.coreDataManager.savePosts(fetchedPosts, users: usersDict)
             } else {
-                // Если это пагинация - добавляем новые посты к существующим
+                // If pagination - add new posts to existing ones
                 self.posts.append(contentsOf: viewModels)
-                // Сохраняем новые посты в CoreData (добавляем к существующим)
+                // Save new posts to CoreData (add to existing ones)
                 self.coreDataManager.addPosts(fetchedPosts, users: usersDict)
             }
             
-            // Уведомляем ViewController, что данные обновились
+            // Notify ViewController that data updated
             self.delegate?.didUpdatePosts()
         }
     }

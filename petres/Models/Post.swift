@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Модель поста из API
+/// Post model from API
 struct Post: Codable {
     let id: Int
     let userId: Int
@@ -22,7 +22,7 @@ struct Post: Codable {
     }
 }
 
-/// Модель пользователя из API
+/// User model from API
 struct User: Codable {
     let id: Int
     let name: String
@@ -30,7 +30,7 @@ struct User: Codable {
     let email: String
 }
 
-/// Модель для отображения поста в UI (с объединенными данными)
+/// Model for displaying post in UI (with combined data)
 struct PostViewModel {
     let id: Int
     let userId: Int
@@ -46,7 +46,7 @@ struct PostViewModel {
         self.title = post.title
         self.body = post.body
         self.userName = user?.name ?? "User \(post.userId)"
-        // Используем Lorem Picsum для аватарок
+        // Use Lorem Picsum for avatars
         self.avatarURL = "https://picsum.photos/seed/\(post.userId)/100/100"
         self.isLiked = isLiked
     }

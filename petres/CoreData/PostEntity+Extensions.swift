@@ -8,10 +8,10 @@
 import Foundation
 import CoreData
 
-/// Расширение для PostEntity с дополнительными методами
+/// Extension for PostEntity with additional methods
 extension PostEntity {
     
-    /// Преобразование PostEntity в PostViewModel
+    /// Convert PostEntity to PostViewModel
     func toViewModel() -> PostViewModel {
         let post = Post(id: Int(id), userId: Int(userId), title: title ?? "", body: body ?? "")
         let user = User(id: Int(userId), name: userName ?? "User \(userId)", username: "", email: "")

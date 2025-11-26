@@ -7,7 +7,7 @@
 
 import UIKit
 
-/// Главный экран с лентой постов
+/// Main screen with posts feed
 final class PostsViewController: UIViewController {
     
     // MARK: - Properties
@@ -55,7 +55,7 @@ final class PostsViewController: UIViewController {
     
     private func setupUI() {
         view.backgroundColor = .systemBackground
-        title = "Лента постов"
+        title = "Posts Feed"
         
         view.addSubview(tableView)
         view.addSubview(loadingIndicator)
@@ -115,7 +115,7 @@ extension PostsViewController: UITableViewDataSource {
         
         cell.onLikeTapped = { [weak self] in
             self?.viewModel.toggleLike(for: post.id)
-            // Анимация кнопки лайка
+            // Animate like button
             cell.animateLikeButton()
         }
         
@@ -127,11 +127,11 @@ extension PostsViewController: UITableViewDataSource {
 
 extension PostsViewController: UITableViewDelegate {
     
-    /// Вызывается перед отображением ячейки
-    /// Используется для реализации пагинации (подгрузки следующей страницы)
+    /// Called before cell is displayed
+    /// Used for pagination (loading next page)
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        // Пагинация: загружаем следующую страницу, когда пользователь дошел до последних 3 ячеек
-        // Это создает плавный UX - следующая страница загружается заранее
+        // Pagination: load next page when user reaches last 3 cells
+        // This creates smooth UX - next page loads in advance
         let lastRow = viewModel.posts.count - 1
         if indexPath.row >= lastRow - 2 && viewModel.canLoadMore {
             viewModel.loadNextPage()
@@ -152,7 +152,7 @@ extension PostsViewController: PostsViewModelDelegate {
     
     func didFailWithError(_ error: Error) {
         DispatchQueue.main.async { [weak self] in
-            self?.errorLabel.text = "Ошибка загрузки: \(error.localizedDescription)\n\nПроверьте подключение к интернету"
+            self?.errorLabel.text = "Loading error: \(error.localizedDescription)\n\nCheck internet connection"
             self?.errorLabel.isHidden = false
             self?.refreshControl.endRefreshing()
         }

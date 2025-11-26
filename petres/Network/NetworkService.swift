@@ -8,54 +8,54 @@
 import Foundation
 import Alamofire
 
-/// Сервис для работы с сетью
-/// Использует Alamofire для упрощения работы с HTTP-запросами
+/// Service for network requests
+/// Uses Alamofire for HTTP requests
 final class NetworkService {
     
-    // Singleton - один экземпляр на все приложение
+    // Singleton - one instance for the app
     static let shared = NetworkService()
     
-    // Базовый URL API (JSONPlaceholder - бесплатный тестовый API)
+    // Base API URL (JSONPlaceholder - free test API)
     private let baseURL = "https://jsonplaceholder.typicode.com"
     
-    // Приватный инициализатор, чтобы нельзя было создать еще один экземпляр
+    // Private init - cannot create another instance
     private init() {}
     
-    /// Загрузка постов с пагинацией
+    /// Load posts with pagination
     /// - Parameters:
-    ///   - page: Номер страницы (начинается с 1)
-    ///   - limit: Количество постов на странице
-    ///   - completion: Замыкание, которое вызывается после завершения запроса
-    ///                 Возвращает Result - либо успех с массивом постов, либо ошибку
+    ///   - page: Page number (starts from 1)
+    ///   - limit: Number of posts per page
+    ///   - completion: Closure called after request completes
+    ///                 Returns Result - success with posts array or error
     func fetchPosts(page: Int = 1, limit: Int = 20, completion: @escaping (Result<[Post], Error>) -> Void) {
         let url = "\(baseURL)/posts"
         
-        // Параметры для пагинации (JSONPlaceholder поддерживает _page и _limit)
+        // Parameters for pagination (JSONPlaceholder supports _page and _limit)
         let parameters: [String: Any] = [
             "_page": page,
             "_limit": limit
         ]
         
-        // AF.request - метод Alamofire для создания запроса
-        // .validate() - проверяет, что ответ успешный (статус 200-299)
-        // .responseDecodable - автоматически преобразует JSON в наши модели (Post)
+        // AF.request - Alamofire method to create request
+        // .validate() - checks if response is successful (status 200-299)
+        // .responseDecodable - converts JSON to our models (Post)
         AF.request(url, parameters: parameters)
             .validate()
             .responseDecodable(of: [Post].self) { response in
-                // Обрабатываем результат запроса
+                // Handle request result
                 switch response.result {
                 case .success(let posts):
-                    // Если успешно - передаем массив постов
+                    // If success - return posts array
                     completion(.success(posts))
                 case .failure(let error):
-                    // Если ошибка - передаем ошибку
+                    // If error - return error
                     completion(.failure(error))
                 }
             }
     }
     
-    /// Загрузка всех пользователей
-    /// Нужно для получения имен пользователей для постов
+    /// Load all users
+    /// Needed to get user names for posts
     func fetchUsers(completion: @escaping (Result<[User], Error>) -> Void) {
         let url = "\(baseURL)/users"
         
@@ -71,8 +71,8 @@ final class NetworkService {
             }
     }
     
-    /// Загрузка одного пользователя по ID
-    /// (Не используется в текущей версии, но может пригодиться)
+    /// Load one user by ID
+    /// (Not used in current version, but may be useful)
     func fetchUser(userId: Int, completion: @escaping (Result<User, Error>) -> Void) {
         let url = "\(baseURL)/users/\(userId)"
         

@@ -8,20 +8,20 @@
 import Foundation
 import CoreData
 
-/// Менеджер для работы с CoreData
+/// Manager for CoreData operations
 final class CoreDataManager {
     
     static let shared = CoreDataManager()
     
     // MARK: - Core Data stack
     
-    // lazy var - создается только при первом обращении
-    // NSPersistentContainer - основной класс для работы с CoreData
+    // lazy var - created only on first access
+    // NSPersistentContainer - main class for CoreData
     lazy var persistentContainer: NSPersistentContainer = {
         let container = NSPersistentContainer(name: "PostModel")
         container.loadPersistentStores { description, error in
             if let error = error {
-                // В продакшене лучше показывать ошибку пользователю, а не крашить приложение
+                // In production better show error to user, not crash app
                 fatalError("CoreData error: \(error.localizedDescription)")
             }
         }
@@ -40,23 +40,23 @@ final class CoreDataManager {
             do {
                 try context.save()
             } catch {
-                print("Ошибка сохранения CoreData: \(error.localizedDescription)")
+                print("CoreData save error: \(error.localizedDescription)")
             }
         }
     }
     
     // MARK: - Posts Operations
     
-    /// Сохранение постов в CoreData (заменяет все существующие)
+    /// Save posts to CoreData (replaces all existing)
     func savePosts(_ posts: [Post], users: [Int: User]) {
         let context = persistentContainer.viewContext
         
-        // Сохраняем статусы лайков перед обновлением
+        // Save like statuses before update
         let existingPosts = fetchPosts()
         let likedPostIds = Set(existingPosts.filter { $0.isLiked }.map { $0.id })
         
-        // Удаляем старые посты (опционально, можно оставить для истории)
-        // Для простоты удаляем все и сохраняем заново
+        // Delete old posts (optional, can keep for history)
+        // For simplicity delete all and save again
         deleteAllPosts()
         
         for post in posts {
@@ -73,26 +73,26 @@ final class CoreDataManager {
             }
             
             entity.avatarURL = "https://picsum.photos/seed/\(post.userId)/100/100"
-            // Восстанавливаем статус лайка, если пост был лайкнут ранее
+            // Restore like status if post was liked before
             entity.isLiked = likedPostIds.contains(post.id)
         }
         
         saveContext()
     }
     
-    /// Добавление постов в CoreData (для пагинации, без удаления существующих)
+    /// Add posts to CoreData (for pagination, without deleting existing)
     func addPosts(_ posts: [Post], users: [Int: User]) {
         let context = persistentContainer.viewContext
         
         for post in posts {
-            // Проверяем, существует ли уже пост с таким ID
+            // Check if post with this ID already exists
             let request: NSFetchRequest<PostEntity> = PostEntity.fetchRequest()
             request.predicate = NSPredicate(format: "id == %d", post.id)
             
             let existingPost = try? viewContext.fetch(request).first
             
             if existingPost == nil {
-                // Создаем новый пост только если его еще нет
+                // Create new post only if it doesn't exist
                 let entity = PostEntity(context: context)
                 entity.id = Int64(post.id)
                 entity.userId = Int64(post.userId)
@@ -113,7 +113,7 @@ final class CoreDataManager {
         saveContext()
     }
     
-    /// Загрузка всех постов из CoreData
+    /// Load all posts from CoreData
     func fetchPosts() -> [PostViewModel] {
         let request: NSFetchRequest<PostEntity> = PostEntity.fetchRequest()
         request.sortDescriptors = [NSSortDescriptor(key: "id", ascending: true)]
@@ -122,12 +122,12 @@ final class CoreDataManager {
             let entities = try viewContext.fetch(request)
             return entities.map { $0.toViewModel() }
         } catch {
-            print("Ошибка загрузки постов: \(error.localizedDescription)")
+            print("Error loading posts: \(error.localizedDescription)")
             return []
         }
     }
     
-    /// Удаление всех постов
+    /// Delete all posts
     func deleteAllPosts() {
         let request: NSFetchRequest<PostEntity> = PostEntity.fetchRequest()
         do {
@@ -135,11 +135,11 @@ final class CoreDataManager {
             posts.forEach { viewContext.delete($0) }
             saveContext()
         } catch {
-            print("Ошибка удаления постов: \(error.localizedDescription)")
+            print("Error deleting posts: \(error.localizedDescription)")
         }
     }
     
-    /// Обновление статуса лайка для поста
+    /// Update like status for post
     func toggleLike(for postId: Int) -> Bool {
         let request: NSFetchRequest<PostEntity> = PostEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %d", postId)
@@ -151,12 +151,12 @@ final class CoreDataManager {
                 return post.isLiked
             }
         } catch {
-            print("Ошибка обновления лайка: \(error.localizedDescription)")
+            print("Error updating like: \(error.localizedDescription)")
         }
         return false
     }
     
-    /// Получение статуса лайка для поста
+    /// Get like status for post
     func isLiked(postId: Int) -> Bool {
         let request: NSFetchRequest<PostEntity> = PostEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %d", postId)
@@ -166,7 +166,7 @@ final class CoreDataManager {
                 return post.isLiked
             }
         } catch {
-            print("Ошибка получения статуса лайка: \(error.localizedDescription)")
+            print("Error getting like status: \(error.localizedDescription)")
         }
         return false
     }

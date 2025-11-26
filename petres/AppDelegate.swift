@@ -13,7 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Инициализация CoreData при запуске приложения
+        // Initialize CoreData on app launch
         _ = CoreDataManager.shared.persistentContainer
         return true
     }
